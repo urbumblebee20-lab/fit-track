@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta name="theme-color" content="#0a0a0f"/>
+  <meta name="description" content="FitPulse — Personal Fat Loss Fitness & Diet Planner"/>
+  <title>FitPulse — Daily Planner</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    /* ═══════════════════════════════════════════
+       VARIABLES & RESET
+    ═══════════════════════════════════════════ */
+    :root{
+      --bg:#080810;--bg2:#0f0f18;--bg3:#16161f;
+      --card:#1a1a26;--card2:#1f1f2e;
+      --border:rgba(255,255,255,0.06);
+      --accent:#00f0a8;--accent2:#3d8eff;--accent3:#ff5f40;
+      --accent-g:linear-gradient(135deg,#00f0a8,#3d8eff);
+      --adim:rgba(0,240,168,0.1);--a2dim:rgba(61,142,255,0.1);
+      --text:#eeeef8;--text2:#8888a8;--text3:#44445a;
+      --warn:#ffbe3d;--danger:#ff4444;
+      --fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;
+      --r:14px;--rsm:9px;
+      --shadow:0 8px 32px rgba(0,0,0,0.5);
+      --t:.22s cubic-bezier(.4,0,.2,1);
+    }
+    .lm{
+      --bg:#f2f4fb;--bg2:#eaecf5;--bg3:#dde0ef;
+      --card:#fff;--card2:#f8f9ff;
+      --border:rgba(0,0,0,0.07);
+      --text:#0f0f20;--text2:#50507a;--text3:#9090b8;
+      --adim:rgba(0,160,110,0.09);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    body{background:var(--bg);color:var(--text);font-family:var(--fb);font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden;}
+    button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit;}
+    input,select{font-family:inherit;}
+    a{text-decoration:none;color:inherit;}
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px;}
+
+    /* ═══════════════════════════════════════════
+       LOADING SCREEN
+    ═══════════════════════════════════════════ */
+    #loader{
+      position:fixed;inset:0;background:var(--bg);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+      z-index:9999;transition:opacity .5s;
+    }
+    #loader.out{opacity:0;pointer-events:none;}
+    .ld-logo{
+      width:72px;height:72px;border-radius:22px;
+      background:var(--accent-g);
+      display:flex;align-items:center;justify-content:center;font-size:36px;
+      animation:bounceIn .6s cubic-bezier(.34,1.56,.64,1);
+      box-shadow:0 0 40px rgba(0,240,168,0.3);
+    }
+    .ld-name{font-family:var(--fh);font-size:24px;font-weight:800;}
+    .ld-name span{color:var(--accent);}
+    .ld-ring{width:36px;height:36px;border:3px solid var(--bg3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+    .ld-msg{font-size:12px;color:var(--text3);}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes bounceIn{0%{transform:scale(0);opacity:0;}100%{transform:scale(1);opacity:1;}}
+
+    /* ═══════════════════════════════════════════
+       AUTH SCREEN
+    ═══════════════════════════════════════════ */
+    #authScreen{
+      display:none;position:fixed;inset:0;background:var(--bg);
+      align-items:center;justify-content:center;z-index:8000;
+      background-image:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(0,240,168,0.07),transparent);
+    }
+    #authScreen.show{display:flex;}
+    .auth-box{
+      background:var(--card);border:1px solid var(--border);border-radius:22px;
+      padding:36px 32px;width:100%;max-width:400px;margin:16px;
+      box-shadow:0 24px 80px rgba(0,0,0,0.5);
+    }
+    .auth-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+    .auth-bi{width:40px;height:40px;border-radius:12px;background:var(--accent-g);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,240,168,0.3);}
+    .auth-bn{font-family:var(--fh);font-size:19px;font-weight:800;}
+    .auth-bn span{color:var(--accent);}
+    .auth-h{font-family:var(--fh);font-size:19px;font-weight:700;margin-bottom:4px;}
+    .auth-s{font-size:13px;color:var(--text2);margin-bottom:20px;}
+    .auth-tabs{display:flex;gap:3px;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:20px;}
+    .atab{flex:1;padding:8px;border-radius:8px;font-size:13px;font-weight:600;color:var(--text2);transition:all var(--t);cursor:pointer;text-align:center;}
+    .atab.on{background:var(--card);color:var(--text);}
+    .afield{margin-bottom:12px;}
+    .alabel{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:5px;display:block;letter-spacing:.5px;text-transform:uppercase;}
+    .ainput{
+      width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);
+      color:var(--text);font-size:14px;padding:10px 13px;outline:none;
+      transition:border-color var(--t);
+    }
+    .ainput:focus{border-color:var(--accent);}
+    .ainput::placeholder{color:var(--text3);}
+    .abtn{
+      width:100%;padding:12px;border-radius:var(--rsm);
+      background:var(--accent-g);color:#000;
+      font-family:var(--fh);font-size:15px;font-weight:700;
+      transition:all var(--t);margin-top:5px;
+    }
+    .abtn:hover{opacity:.9;transform:scale(.99);}
+    .abtn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+    .aor{text-align:center;color:var(--text3);font-size:12px;margin:14px 0;position:relative;}
+    .aor::before,.aor::after{content:'';position:absolute;top:50%;width:43%;height:1px;background:var(--border);}
+    .aor::before{left:0;}.aor::after{right:0;}
+    .agbtn{
+      width:100%;padding:11px;border-radius:var(--rsm);border:1px solid var(--border);
+      background:var(--bg3);color:var(--text);font-size:14px;font-weight:600;
+      display:flex;align-items:center;justify-content:center;gap:9px;transition:all var(--t);
+    }
+    .agbtn:hover{border-color:var(--accent2);}
+    .aerr{background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.25);border-radius:8px;padding:9px 13px;font-size:13px;color:var(--danger);margin-top:10px;display:none;}
+    .aerr.on{display:block;}
+    .aguest{text-align:center;margin-top:12px;font-size:13px;color:var(--text2);}
+    .aguest a{color:var(--accent);cursor:pointer;font-weight:600;}
+
+    /* ═══════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════ */
+    .shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh;}
+    @media(max-width:900px){.shell{grid-template-columns:1fr;}}
+
+    /* ═══════════════════════════════════════════
+       SIDEBAR
+    ═══════════════════════════════════════════ */
+    .sidebar{
+      background:var(--bg2);border-right:1px solid var(--border);
+      display:flex;flex-direction:column;padding:24px 0;
+      position:sticky;top:0;height:100vh;overflow-y:auto;z-index:100;
+    }
+    @media(max-width:900px){
+      .sidebar{position:fixed;left:-270px;top:0;width:256px;height:100%;z-index:1000;
+        transition:left var(--t);box-shadow:4px 0 48px rgba(0,0,0,0.6);}
+      .sidebar.open{left:0;}
+    }
+    .sb-logo{padding:0 22px 26px;display:flex;align-items:center;gap:10px;}
+    .sb-logo-ic{width:36px;height:36px;border-radius:10px;background:var(--accent-g);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 4px 12px rgba(0,240,168,0.25);}
+    .sb-logo-txt{font-family:var(--fh);font-size:19px;font-weight:800;}
+    .sb-logo-txt span{color:var(--accent);}
+    .sb-sec{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:700;padding:0 22px;margin:14px 0 5px;}
+    .nav-item{
+      display:flex;align-items:center;gap:11px;padding:10px 22px;
+      color:var(--text2);font-size:13.5px;font-weight:500;
+      transition:all var(--t);cursor:pointer;position:relative;
+    }
+    .nav-item::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:0 2px 2px 0;opacity:0;transition:opacity var(--t);}
+    .nav-item:hover{background:var(--border);color:var(--text);}
+    .nav-item.on{color:var(--accent);background:var(--adim);}
+    .nav-item.on::before{opacity:1;}
+    .nav-ic{font-size:17px;width:21px;text-align:center;}
+    .sb-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);}
+    .user-card{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rsm);background:var(--bg3);border:1px solid var(--border);margin-bottom:9px;}
+    .u-av{width:29px;height:29px;border-radius:50%;background:var(--accent-g);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;flex-shrink:0;}
+    .u-nm{font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .u-sync{font-size:10px;color:var(--accent);}
+    .lo-btn{padding:3px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);font-size:11px;color:var(--text3);transition:all var(--t);}
+    .lo-btn:hover{border-color:var(--danger);color:var(--danger);}
+    .theme-btn{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:var(--rsm);border:1px solid var(--border);color:var(--text2);font-size:13px;background:var(--card);width:100%;transition:all var(--t);}
+    .theme-btn:hover{border-color:var(--accent);color:var(--accent);}
+    .ttr{width:32px;height:17px;background:var(--bg3);border-radius:9px;position:relative;margin-left:auto;transition:background var(--t);}
+    .tth{position:absolute;width:11px;height:11px;background:var(--text3);border-radius:50%;top:3px;left:3px;transition:all var(--t);}
+    .lm .ttr{background:var(--accent);}
+    .lm .tth{left:18px;background:white;}
+
+    /* ═══════════════════════════════════════════
+       MAIN / TOPBAR
+    ═══════════════════════════════════════════ */
+    .main{background:var(--bg);overflow-y:auto;height:100vh;}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:18px 30px;border-bottom:1px solid var(--border);
+      position:sticky;top:0;background:rgba(8,8,16,0.85);
+      backdrop-filter:blur(16px);z-index:50;
+    }
+    @media(max-width:900px){.topbar{padding:14px 18px;}}
+    .topbar-l{display:flex;align-items:center;gap:11px;}
+    .ham{display:none;flex-direction:column;gap:4px;padding:8px;border-radius:8px;border:1px solid var(--border);}
+    @media(max-width:900px){.ham{display:flex;}}
+    .ham span{width:18px;height:2px;background:var(--text2);border-radius:2px;}
+    .pg-title{font-family:var(--fh);font-size:20px;font-weight:700;}
+    .topbar-r{display:flex;align-items:center;gap:8px;}
+    .date-chip{font-size:11px;color:var(--text2);background:var(--card);padding:5px 12px;border-radius:20px;border:1px solid var(--border);}
+    .sync-chip{font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;gap:5px;color:var(--text3);transition:all var(--t);}
+    .sync-chip.synced{color:var(--accent);border-color:rgba(0,240,168,0.25);}
+    .sync-chip.syncing{color:var(--warn);border-color:rgba(255,190,61,0.25);}
+    .sdot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+    .notif-chip{
+      width:36px;height:36px;border-radius:10px;border:1px solid var(--border);
+      background:var(--card);display:flex;align-items:center;justify-content:center;
+      font-size:15px;transition:all var(--t);position:relative;cursor:pointer;
+    }
+    .notif-chip:hover{border-color:var(--accent);}
+    .notif-chip .ndot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--accent);border-radius:50%;border:2px solid var(--bg);}
+
+    /* ═══════════════════════════════════════════
+       PAGES
+    ═══════════════════════════════════════════ */
+    .page{display:none;padding:28px 30px;animation:pgIn .3s ease;}
+    .page.on{display:block;}
+    @media(max-width:900px){.page{padding:18px 14px;}}
+    @keyframes pgIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+    /* ═══════════════════════════════════════════
+       STAT CARDS
+    ═══════════════════════════════════════════ */
+    .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+    @media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+    .stat-card{
+      background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+      padding:18px;display:flex;flex-direction:column;gap:9px;
+      transition:all var(--t);position:relative;overflow:hidden;
+    }
+    .stat-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.06;background:var(--accent);}
+    .stat-card:nth-child(2)::before{background:var(--accent2);}
+    .stat-card:nth-child(3)::before{background:var(--accent3);}
+    .stat-card:nth-child(4)::before{background:var(--warn);}
+    .stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:rgba(255,255,255,0.1);}
+    .stat-ico{font-size:20px;}
+    .stat-lbl{font-size:11px;color:var(--text2);font-weight:500;letter-spacing:.3px;}
+    .stat-val{font-family:var(--fh);font-size:26px;font-weight:800;line-height:1;}
+    .stat-val span{font-size:13px;color:var(--text2);font-weight:400;}
+    .stat-sub{font-size:11px;color:var(--accent);font-weight:500;}
+
+    /* ═══════════════════════════════════════════
+       SECTION HEADER
+    ═══════════════════════════════════════════ */
+    .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+    .sh-title{font-family:var(--fh);font-size:16px;font-weight:700;}
+    .sh-badge{font-size:11px;padding:3px 10px;border-radius:20px;background:var(--adim);color:var(--accent);font-weight:600;}
+
+    /* ═══════════════════════════════════════════
+       QUOTE CARD
+    ═══════════════════════════════════════════ */
+    .quote{
+      border-radius:var(--r);padding:18px;display:flex;gap:13px;align-items:flex-start;margin-bottom:22px;
+      background:linear-gradient(135deg,rgba(0,240,168,0.05),rgba(61,142,255,0.05));
+      border:1px solid rgba(0,240,168,0.15);
+    }
+    .q-ico{font-size:24px;flex-shrink:0;}
+    .q-txt{font-size:14px;font-weight:500;line-height:1.55;}
+    .q-by{font-size:11px;color:var(--text2);margin-top:4px;}
+
+    /* ═══════════════════════════════════════════
+       TIMELINE
+    ═══════════════════════════════════════════ */
+    .tl{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+    .tl-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);transition:background var(--t);position:relative;}
+    .tl-row:last-child{border-bottom:none;}
+    .tl-row:hover{background:var(--card2);}
+    .tl-row.done{opacity:.6;}
+    .tl-row.done .tl-name{text-decoration:line-through;color:var(--text3);}
+    .tl-row.now{background:var(--adim);border-left:3px solid var(--accent);}
+    .tl-time{font-size:10px;color:var(--text3);font-weight:700;width:48px;flex-shrink:0;font-family:var(--fh);}
+    .tl-dot{width:8px;height:8px;border-radius:50%;background:var(--bg3);border:2px solid var(--text3);flex-shrink:0;transition:all var(--t);}
+    .tl-row.done .tl-dot{background:var(--accent);border-color:var(--accent);}
+    .tl-row.now .tl-dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,240,168,0.2);}
+    .tl-ico{font-size:18px;flex-shrink:0;}
+    .tl-info{flex:1;min-width:0;}
+    .tl-name{font-size:13.5px;font-weight:500;}
+    .tl-desc{font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .tl-badge{flex-shrink:0;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;}
+    .tb-p{background:rgba(90,90,120,0.12);color:var(--text3);}
+    .tb-a{background:var(--adim);color:var(--accent);animation:blink 2s infinite;}
+    .tb-d{background:rgba(0,240,168,0.08);color:var(--accent);}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:.5;}}
+    .chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;transition:all var(--t);flex-shrink:0;}
+    .chk:hover{border-color:var(--accent);color:var(--accent);}
+    .chk.on{background:var(--accent);border-color:var(--accent);color:#000;}
+
+    /* ═══════════════════════════════════════════
+       STEP TRACKER — Real Pedometer
+    ═══════════════════════════════════════════ */
+    .steps-page-wrap{display:flex;flex-direction:column;gap:18px;}
+    .pedometer-main{
+      background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+      padding:28px;text-align:center;position:relative;overflow:hidden;
+    }
+    .pedometer-main::before{
+      content:'';position:absolute;inset:0;
+      background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,240,168,0.05),transparent);
+      pointer-events:none;
+    }
+    .ped-ring{position:relative;width:180px;height:180px;margin:0 auto 20px;}
+    .ped-ring svg{position:absolute;inset:0;transform:rotate(-90deg);}
+    .ped-ring-bg{fill:none;stroke:var(--bg3);stroke-width:10;stroke-linecap:round;}
+    .ped-ring-fill{fill:none;stroke:url(#stepGrad);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);}
+    .ped-ring-inner{
+      position:absolute;inset:20px;border-radius:50%;
+      background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    }
+    .ped-steps-num{font-family:var(--fh);font-size:36px;font-weight:800;line-height:1;}
+    .ped-steps-lbl{font-size:11px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+    .ped-goal-txt{font-size:12px;color:var(--text2);margin-bottom:4px;}
+    .ped-pct{font-family:var(--fh);font-size:20px;font-weight:700;color:var(--accent);}
+    .ped-row{display:flex;gap:20px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+    .ped-stat{text-align:center;}
+    .ped-stat-val{font-family:var(--fh);font-size:18px;font-weight:700;}
+    .ped-stat-lbl{font-size:11px;color:var(--text2);}
+    .ped-controls{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap;}
+    .ped-btn{
+      padding:10px 22px;border-radius:var(--rsm);font-size:14px;font-weight:700;
+      transition:all var(--t);border:2px solid transparent;
+    }
+    .ped-btn.start{background:var(--accent-g);color:#000;box-shadow:0 4px 20px rgba(0,240,168,0.25);}
+    .ped-btn.start:hover{transform:scale(1.03);}
+    .ped-btn.stop{background:rgba(255,68,68,0.1);border-color:var(--danger);color:var(--danger);}
+    .ped-btn.reset-btn{background:var(--bg3);color:var(--text2);border-color:var(--border);}
+    .ped-btn.manual-btn{background:var(--a2dim);border-color:rgba(61,142,255,0.3);color:var(--accent2);}
+    .ped-sensor-status{
+      display:inline-flex;align-items:center;gap:6px;
+      font-size:11px;padding:4px 12px;border-radius:20px;
+      background:var(--bg3);color:var(--text2);margin-bottom:16px;
+    }
+    .ped-sensor-status.active{background:var(--adim);color:var(--accent);}
+    .ped-sensor-status.err{background:rgba(255,68,68,0.08);color:var(--danger);}
+    .ped-sdot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.5s infinite;}
+    /* Split walk cards */
+    .walk-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    @media(max-width:600px){.walk-row{grid-template-columns:1fr;}}
+    .walk-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+    .wc-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+    .wc-title{font-family:var(--fh);font-size:14px;font-weight:700;}
+    .wc-goal{font-size:11px;color:var(--text2);}
+    .wc-val{font-family:var(--fh);font-size:28px;font-weight:800;margin-bottom:4px;}
+    .wc-val span{font-size:13px;color:var(--text2);font-weight:400;}
+    .pbar{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;margin:10px 0 6px;}
+    .pfill{height:100%;border-radius:4px;background:var(--accent-g);transition:width .6s cubic-bezier(.4,0,.2,1);}
+    .plbl{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);}
+    .inp-row{display:flex;gap:7px;margin-top:12px;}
+    .step-inp{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);color:var(--text);font-size:14px;padding:8px 11px;outline:none;transition:border-color var(--t);}
+    .step-inp:focus{border-color:var(--accent);}
+    .step-inp::placeholder{color:var(--text3);}
+    .sbtn{padding:8px 13px;border-radius:var(--rsm);background:var(--accent);color:#000;font-size:13px;font-weight:700;transition:all var(--t);}
+    .sbtn:hover{opacity:.85;transform:scale(.97);}
+    .assign-btn{
+      width:100%;padding:8px;border-radius:var(--rsm);margin-top:9px;
+      background:var(--bg3);border:1px solid var(--border);color:var(--text2);
+      font-size:12px;font-weight:600;transition:all var(--t);
+    }
+    .assign-btn:hover{border-color:var(--accent);color:var(--accent);}
+    .assign-btn.done{background:var(--adim);border-color:rgba(0,240,168,0.3);color:var(--accent);}
+    /* Manual input modal */
+    .manual-modal{
+      display:none;position:fixed;inset:0;z-index:5000;
+      background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);
+      align-items:center;justify-content:center;
+    }
+    .manual-modal.show{display:flex;}
+    .mm-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:28px;width:100%;max-width:340px;margin:16px;}
+    .mm-title{font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:16px;}
+    .mm-field{margin-bottom:14px;}
+
+    /* ═══════════════════════════════════════════
+       DIET PAGE
+    ═══════════════════════════════════════════ */
+    .dtabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px;scrollbar-width:none;}
+    .dtabs::-webkit-scrollbar{display:none;}
+    .dtab{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text2);font-size:12px;font-weight:600;white-space:nowrap;transition:all var(--t);cursor:pointer;}
+    .dtab:hover{border-color:var(--accent);color:var(--accent);}
+    .dtab.on{background:var(--accent);color:#000;border-color:var(--accent);}
+    .meal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+    @media(max-width:800px){.meal-grid{grid-template-columns:1fr;}}
+    .snack-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+    @media(max-width:600px){.snack-row{grid-template-columns:1fr;}}
+    .meal-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:all var(--t);}
+    .meal-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+    .meal-card.ate{border-color:rgba(0,240,168,0.25);}
+    .mc-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .mc-type{display:flex;align-items:center;gap:7px;}
+    .mc-ico{font-size:20px;}
+    .mc-nm{font-family:var(--fh);font-size:13px;font-weight:700;}
+    .mc-t{font-size:11px;color:var(--text2);}
+    .mc-items{display:flex;flex-direction:column;gap:4px;margin:8px 0;}
+    .mc-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);}
+    .mc-item::before{content:'';width:3px;height:3px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+    .mc-kcal{font-size:11px;color:var(--text3);margin-top:7px;padding-top:7px;border-top:1px solid var(--border);}
+    .eat-btn{
+      display:flex;align-items:center;justify-content:center;gap:5px;
+      width:100%;padding:8px;border-radius:var(--rsm);border:1px solid var(--border);
+      color:var(--text2);font-size:12px;font-weight:600;transition:all var(--t);margin-top:11px;cursor:pointer;background:none;
+    }
+    .eat-btn:hover{background:var(--adim);border-color:var(--accent);color:var(--accent);}
+    .eat-btn.done{background:var(--accent);color:#000;border-color:var(--accent);}
+
+    /* ═══════════════════════════════════════════
+       WORKOUT PAGE
+    ═══════════════════════════════════════════ */
+    .wtabs{display:flex;gap:5px;margin-bottom:20px;flex-wrap:wrap;}
+    .wtab{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all var(--t);}
+    .wtab:hover{border-color:var(--accent2);color:var(--accent2);}
+    .wtab.on{background:var(--accent2);color:#fff;border-color:var(--accent2);}
+    .ex-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    @media(max-width:600px){.ex-grid{grid-template-columns:1fr;}}
+    .ex-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:all var(--t);}
+    .ex-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+    .ex-card.done{border-color:rgba(61,142,255,0.25);opacity:.7;}
+    .ec-hd{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+    .ec-ico{width:41px;height:41px;border-radius:11px;background:var(--a2dim);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+    .ec-nm{font-family:var(--fh);font-size:15px;font-weight:700;}
+    .ec-sets{font-size:11px;color:var(--text2);}
+    .ec-tip{font-size:12px;color:var(--text2);background:var(--bg3);padding:7px 10px;border-radius:var(--rsm);margin-bottom:10px;}
+    .timer-disp{font-family:var(--fh);font-size:32px;font-weight:800;color:var(--accent2);text-align:center;margin:10px 0;letter-spacing:2px;}
+    .timer-disp.urgent{color:var(--danger);animation:blink .5s infinite;}
+    .trow{display:flex;gap:6px;}
+    .tb{flex:1;padding:8px;border-radius:var(--rsm);font-size:12px;font-weight:700;transition:all var(--t);cursor:pointer;border:none;font-family:var(--fh);}
+    .tb.go{background:var(--accent2);color:#fff;}
+    .tb.pause{background:var(--warn);color:#000;}
+    .tb.rst{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+    .tb.mk{background:var(--accent);color:#000;}
+    .tb:hover{opacity:.85;}
+    .tb:disabled{opacity:.4;cursor:not-allowed;}
+    /* Workout Notification Panel */
+    .wk-notif-panel{
+      background:var(--card);border:1px solid rgba(61,142,255,0.2);border-radius:var(--r);
+      padding:18px;margin-bottom:18px;
+    }
+    .wnp-title{font-family:var(--fh);font-size:13px;font-weight:700;color:var(--accent2);margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+    .wnp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+    @media(max-width:500px){.wnp-grid{grid-template-columns:1fr;}}
+    .wnp-item{
+      display:flex;align-items:center;gap:8px;padding:9px 11px;
+      border-radius:var(--rsm);background:var(--bg3);border:1px solid var(--border);
+      font-size:12px;transition:all var(--t);
+    }
+    .wnp-item.set{border-color:rgba(61,142,255,0.3);background:var(--a2dim);}
+    .wnp-item.fired{border-color:rgba(0,240,168,0.3);background:var(--adim);}
+    .wnp-ico{font-size:16px;}
+    .wnp-info{flex:1;min-width:0;}
+    .wnp-nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .wnp-t{font-size:10px;color:var(--text2);}
+    .wnp-state{font-size:10px;font-weight:700;}
+    .wnp-state.set-lbl{color:var(--accent2);}
+    .wnp-state.done-lbl{color:var(--accent);}
+
+    /* ═══════════════════════════════════════════
+       PROGRESS PAGE
+    ═══════════════════════════════════════════ */
+    .prog-overview{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}
+    @media(max-width:700px){.prog-overview{grid-template-columns:1fr;}}
+    .prog-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+    .pc-lbl{font-size:12px;color:var(--text2);margin-bottom:7px;}
+    .pc-val{font-family:var(--fh);font-size:30px;font-weight:800;}
+    .pc-val.c1{color:var(--accent);}
+    .pc-val.c2{color:var(--accent2);}
+    .pc-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+    .chart-box{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px;}
+    .chart-bars{display:flex;align-items:flex-end;gap:7px;height:120px;margin:16px 0 6px;}
+    .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+    .bar-f{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--accent2),rgba(61,142,255,0.2));transition:height .8s cubic-bezier(.4,0,.2,1);}
+    .bar-f.today{background:linear-gradient(180deg,var(--accent),rgba(0,240,168,0.2));}
+    .bar-dl{font-size:10px;color:var(--text3);}
+    .bar-pctlbl{font-size:9px;color:var(--text2);font-weight:600;}
+    .rings-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+    @media(max-width:480px){.rings-row{grid-template-columns:repeat(4,1fr);}}
+    .ring-col{display:flex;flex-direction:column;align-items:center;gap:4px;}
+    .ring-c{width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--accent) var(--p,0%),var(--bg3) var(--p,0%));display:flex;align-items:center;justify-content:center;position:relative;}
+    .ring-c::after{content:'';width:30px;height:30px;background:var(--card);border-radius:50%;position:absolute;}
+    .ring-pct{font-size:9px;font-weight:700;position:relative;z-index:1;}
+    .ring-dl{font-size:10px;color:var(--text2);}
+
+    /* ═══════════════════════════════════════════
+       SETTINGS
+    ═══════════════════════════════════════════ */
+    .set-sec{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden;}
+    .set-sh{font-family:var(--fh);font-size:11px;font-weight:700;color:var(--text2);letter-spacing:1.2px;text-transform:uppercase;padding:12px 18px;border-bottom:1px solid var(--border);}
+    .set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);gap:10px;}
+    .set-row:last-child{border-bottom:none;}
+    .set-info{flex:1;}
+    .set-nm{font-size:13.5px;font-weight:500;}
+    .set-ds{font-size:11px;color:var(--text2);margin-top:1px;}
+    .tog{width:41px;height:22px;background:var(--bg3);border-radius:11px;position:relative;cursor:pointer;transition:background var(--t);flex-shrink:0;}
+    .tog.on{background:var(--accent);}
+    .tog-th{position:absolute;width:16px;height:16px;background:white;border-radius:50%;top:3px;left:3px;transition:left var(--t);box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+    .tog.on .tog-th{left:22px;}
+    .sel{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rsm);color:var(--text);font-size:13px;padding:6px 10px;outline:none;cursor:pointer;}
+    .save-btn{width:100%;padding:12px;border-radius:var(--r);background:var(--accent-g);color:#000;font-family:var(--fh);font-size:14px;font-weight:700;transition:all var(--t);margin-top:6px;cursor:pointer;border:none;}
+    .save-btn:hover{opacity:.9;transform:scale(.99);}
+    .fb-badge{display:flex;align-items:center;gap:7px;background:rgba(255,160,0,0.06);border:1px solid rgba(255,160,0,0.18);border-radius:var(--rsm);padding:9px 13px;font-size:12px;color:#ffb800;margin-top:10px;}
+
+    /* ═══════════════════════════════════════════
+       TOASTS
+    ═══════════════════════════════════════════ */
+    #toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:9999;}
+    .toast{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 15px;box-shadow:var(--shadow);min-width:260px;max-width:320px;animation:tIn .3s ease;border-left:3px solid var(--accent);}
+    .toast.warn{border-left-color:var(--warn);}
+    .toast.info{border-left-color:var(--accent2);}
+    .toast.danger{border-left-color:var(--danger);}
+    @keyframes tIn{from{transform:translateX(24px);opacity:0;}to{transform:none;opacity:1;}}
+    .ti{font-size:18px;}
+    .tb2{flex:1;}
+    .tt{font-size:12px;font-weight:700;}
+    .tm{font-size:11px;color:var(--text2);margin-top:1px;}
+
+    /* Overlay */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;backdrop-filter:blur(2px);}
+    .overlay.on{display:block;}
+  </style>
+</head>
+<body>
+
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-logo">🔥</div>
+  <div class="ld-name">Fit<span>Pulse</span></div>
+  <div class="ld-ring"></div>
+  <div class="ld-msg" id="ldMsg">Initializing Firebase…</div>
+</div>
+
+<!-- ═══ AUTH ═══ -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-brand"><div class="auth-bi">🔥</div><div class="auth-bn">Fit<span>Pulse</span></div></div>
+    <div class="auth-h">Welcome back 👋</div>
+    <div class="auth-s">Sign in to sync your fitness data across all devices.</div>
+    <div class="auth-tabs">
+      <div class="atab on" id="tabL" onclick="switchTab('login')">Login</div>
+      <div class="atab" id="tabR" onclick="switchTab('register')">Register</div>
+    </div>
+    <div id="fL">
+      <div class="afield"><label class="alabel">Email</label><input class="ainput" type="email" id="lEm" placeholder="you@example.com"/></div>
+      <div class="afield"><label class="alabel">Password</label><input class="ainput" type="password" id="lPw" placeholder="••••••••"/></div>
+      <button class="abtn" id="lBtn" onclick="doLogin()">Sign In →</button>
+    </div>
+    <div id="fR" style="display:none;">
+      <div class="afield"><label class="alabel">Full Name</label><input class="ainput" type="text" id="rNm" placeholder="Your name"/></div>
+      <div class="afield"><label class="alabel">Email</label><input class="ainput" type="email" id="rEm" placeholder="you@example.com"/></div>
+      <div class="afield"><label class="alabel">Password (min 6)</label><input class="ainput" type="password" id="rPw" placeholder="••••••••"/></div>
+      <button class="abtn" id="rBtn" onclick="doRegister()">Create Account →</button>
+    </div>
+    <div class="aor">or</div>
+    <button class="agbtn" onclick="doGoogle()">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+      Continue with Google
+    </button>
+    <div class="aerr" id="aErr"></div>
+    <div class="aguest">Just exploring? <a onclick="asGuest()">Continue as Guest</a></div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div class="shell" id="appShell" style="display:none;">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sb-logo"><div class="sb-logo-ic">🔥</div><div class="sb-logo-txt">Fit<span>Pulse</span></div></div>
+    <div class="sb-sec">Main</div>
+    <div class="nav-item on" data-page="dashboard"><span class="nav-ic">🏠</span>Dashboard</div>
+    <div class="nav-item" data-page="diet"><span class="nav-ic">🥗</span>Diet Plan</div>
+    <div class="nav-item" data-page="workout"><span class="nav-ic">💪</span>Workout</div>
+    <div class="nav-item" data-page="steps"><span class="nav-ic">👟</span>Step Counter</div>
+    <div class="sb-sec">Analytics</div>
+    <div class="nav-item" data-page="progress"><span class="nav-ic">📊</span>Progress</div>
+    <div class="sb-sec">Config</div>
+    <div class="nav-item" data-page="settings"><span class="nav-ic">⚙️</span>Settings</div>
+    <div class="sb-foot">
+      <div class="user-card">
+        <div class="u-av" id="uAv">G</div>
+        <div style="flex:1;overflow:hidden;"><div class="u-nm" id="uNm">Guest</div><div class="u-sync" id="uSync">● Local only</div></div>
+        <button class="lo-btn" onclick="doLogout()">Out</button>
+      </div>
+      <button class="theme-btn" id="themeBtn"><span id="thIco">🌙</span><span id="thLbl">Dark Mode</span><div class="ttr"><div class="tth"></div></div></button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-l">
+        <button class="ham" id="hamBtn"><span></span><span></span><span></span></button>
+        <div class="pg-title" id="pgTitle">Dashboard</div>
+      </div>
+      <div class="topbar-r">
+        <div class="date-chip" id="dateChip">—</div>
+        <div class="sync-chip" id="syncChip"><div class="sdot"></div><span id="syncTxt">Offline</span></div>
+        <div class="notif-chip" id="notifBtn">🔔<div class="ndot"></div></div>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page on" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-ico">✅</div><div class="stat-lbl">Today's Progress</div><div class="stat-val"><span id="sPct">0</span><span>%</span></div><div class="stat-sub" id="sDone">0/8 tasks</div></div>
+        <div class="stat-card"><div class="stat-ico">👟</div><div class="stat-lbl">Steps Today</div><div class="stat-val"><span id="sTotalSteps">0</span><span> steps</span></div><div class="stat-sub">Goal: 15,000</div></div>
+        <div class="stat-card"><div class="stat-ico">🔥</div><div class="stat-lbl">Calories Burned</div><div class="stat-val"><span id="sCals">0</span><span> kcal</span></div><div class="stat-sub">Est. today</div></div>
+        <div class="stat-card"><div class="stat-ico">🏆</div><div class="stat-lbl">Streak</div><div class="stat-val"><span id="sStreak">1</span><span> day</span></div><div class="stat-sub">Keep going!</div></div>
+      </div>
+      <div class="quote"><div class="q-ico">💬</div><div><div class="q-txt" id="qTxt">…</div><div class="q-by">— Daily Motivation</div></div></div>
+      <div class="sh"><div class="sh-title">Today's Schedule</div><div class="sh-badge" id="tlBadge">0 done</div></div>
+      <div class="tl" id="timeline"></div>
+    </div>
+
+    <!-- ═══ DIET ═══ -->
+    <div class="page" id="page-diet">
+      <div class="sh" style="margin-bottom:6px;"><div class="sh-title">Vegetarian Diet Plan</div><div class="sh-badge">~1600 kcal/day</div></div>
+      <p style="color:var(--text2);font-size:12px;margin-bottom:16px;">Weekly Mon–Sun rotation. Tap "Mark as Eaten" — saves to Firebase.</p>
+      <div class="dtabs" id="dayTabs"></div>
+      <div class="meal-grid" id="mealGrid"></div>
+      <div class="snack-row" id="snackRow"></div>
+    </div>
+
+    <!-- ═══ WORKOUT ═══ -->
+    <div class="page" id="page-workout">
+      <div class="sh" style="margin-bottom:6px;"><div class="sh-title">Weekly Workout</div><div class="sh-badge">4-Week Progression</div></div>
+      <p style="color:var(--text2);font-size:12px;margin-bottom:16px;">Notifications fire automatically when each exercise is due. Timer runs in real-time.</p>
+      <!-- Notification panel -->
+      <div class="wk-notif-panel" id="wkNotifPanel">
+        <div class="wnp-title">🔔 Workout Notifications<span style="font-size:11px;color:var(--text2);font-weight:400;margin-left:4px;">— scheduled for today</span></div>
+        <div class="wnp-grid" id="wnpGrid"></div>
+      </div>
+      <div class="wtabs" id="wkTabs"></div>
+      <div id="wkInfo" style="margin-bottom:14px;"></div>
+      <div class="ex-grid" id="exGrid"></div>
+    </div>
+
+    <!-- ═══ STEPS ═══ -->
+    <div class="page" id="page-steps">
+      <div class="sh"><div class="sh-title">Smart Step Counter</div><div class="sh-badge" id="pedStatus">Tap Start</div></div>
+      <div class="steps-page-wrap">
+
+        <!-- Main Pedometer -->
+        <div class="pedometer-main">
+          <svg width="0" height="0"><defs><linearGradient id="stepGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00f0a8"/><stop offset="100%" stop-color="#3d8eff"/></linearGradient></defs></svg>
+          <div class="ped-sensor-status" id="sensorStatus">
+            <div class="ped-sdot"></div>
+            <span id="sensorTxt">Sensor not started</span>
+          </div>
+          <div class="ped-ring" id="pedRing">
+            <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+              <circle class="ped-ring-bg" cx="90" cy="90" r="80"/>
+              <circle class="ped-ring-fill" id="pedRingFill" cx="90" cy="90" r="80" stroke-dasharray="502.65" stroke-dashoffset="502.65"/>
+            </svg>
+            <div class="ped-ring-inner">
+              <div class="ped-steps-num" id="pedNum">0</div>
+              <div class="ped-steps-lbl">STEPS</div>
+            </div>
+          </div>
+          <div class="ped-goal-txt">Daily goal: <strong id="pedGoalTxt">15,000</strong></div>
+          <div class="ped-pct" id="pedPct">0%</div>
+          <div class="ped-row">
+            <div class="ped-stat"><div class="ped-stat-val" id="pedCals">0</div><div class="ped-stat-lbl">kcal</div></div>
+            <div class="ped-stat"><div class="ped-stat-val" id="pedKm">0.0</div><div class="ped-stat-lbl">km</div></div>
+            <div class="ped-stat"><div class="ped-stat-val" id="pedMin">0</div><div class="ped-stat-lbl">min</div></div>
+          </div>
+          <div class="ped-controls">
+            <button class="ped-btn start" id="pedStartBtn" onclick="pedStart()">▶ Start Counting</button>
+            <button class="ped-btn stop" id="pedStopBtn" onclick="pedStop()" style="display:none;">⏹ Stop</button>
+            <button class="ped-btn reset-btn" onclick="pedReset()">↺ Reset</button>
+            <button class="ped-btn manual-btn" onclick="openManual()">+ Add Manually</button>
+          </div>
+          <p style="font-size:11px;color:var(--text3);margin-top:12px;">Uses your device's accelerometer to detect steps in real time.</p>
+        </div>
+
+        <!-- Morning / Evening split cards -->
+        <div class="walk-row">
+          <div class="walk-card">
+            <div class="wc-hd"><div><div class="wc-title">🌅 Morning Walk</div><div class="wc-goal">Goal: <span id="mGoalTxt">8,000</span> steps</div></div><span style="font-size:26px;">🚶</span></div>
+            <div class="wc-val" id="mSD">0 <span>/ 8,000</span></div>
+            <div class="pbar"><div class="pfill" id="mBar" style="width:0%"></div></div>
+            <div class="plbl"><span id="mPct">0%</span><span id="mRem">8,000 left</span></div>
+            <div class="inp-row"><input class="step-inp" type="number" id="mInp" placeholder="Steps logged…" min="0"/><button class="sbtn" onclick="logWalk('morning')">Log</button></div>
+            <button class="assign-btn" id="mAssignBtn" onclick="assignSteps('morning')">📍 Assign current counter to Morning</button>
+          </div>
+          <div class="walk-card">
+            <div class="wc-hd"><div><div class="wc-title">🌆 Evening Walk</div><div class="wc-goal">Goal: <span id="eGoalTxt">7,000</span> steps</div></div><span style="font-size:26px;">🏃</span></div>
+            <div class="wc-val" id="eSD">0 <span>/ 7,000</span></div>
+            <div class="pbar"><div class="pfill" id="eBar" style="width:0%"></div></div>
+            <div class="plbl"><span id="ePct">0%</span><span id="eRem">7,000 left</span></div>
+            <div class="inp-row"><input class="step-inp" type="number" id="eInp" placeholder="Steps logged…" min="0"/><button class="sbtn" onclick="logWalk('evening')">Log</button></div>
+            <button class="assign-btn" id="eAssignBtn" onclick="assignSteps('evening')">📍 Assign current counter to Evening</button>
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div class="walk-card">
+          <div class="wc-hd"><div><div class="wc-title">📊 Total Daily Steps</div><div class="wc-goal">Combined goal: 15,000</div></div></div>
+          <div class="wc-val" id="totSD">0 <span>/ 15,000</span></div>
+          <div class="pbar"><div class="pfill" id="totBar" style="width:0%;background:linear-gradient(90deg,#ff5f40,#00f0a8)"></div></div>
+          <div class="plbl"><span id="totPct">0%</span><span>≈ <span id="totCals">0</span> kcal burned</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PROGRESS ═══ -->
+    <div class="page" id="page-progress">
+      <div class="prog-overview">
+        <div class="prog-card"><div class="pc-lbl">Today Completion</div><div class="pc-val c1" id="pPct">0%</div><div class="pc-sub">of daily tasks done</div></div>
+        <div class="prog-card"><div class="pc-lbl">Total Steps</div><div class="pc-val c2" id="pSteps">0</div><div class="pc-sub">out of 15,000</div></div>
+        <div class="prog-card"><div class="pc-lbl">Calories Burned</div><div class="pc-val" id="pCals">0 kcal</div><div class="pc-sub">estimated today</div></div>
+      </div>
+      <div class="chart-box">
+        <div class="sh" style="margin-bottom:4px;"><div class="sh-title">Weekly Completion</div><div class="sh-badge">This Week</div></div>
+        <div class="chart-bars" id="chartBars"></div>
+        <div style="display:flex;justify-content:space-around;"><span class="bar-dl">Mon</span><span class="bar-dl">Tue</span><span class="bar-dl">Wed</span><span class="bar-dl">Thu</span><span class="bar-dl">Fri</span><span class="bar-dl">Sat</span><span class="bar-dl">Sun</span></div>
+      </div>
+      <div class="chart-box">
+        <div class="sh" style="margin-bottom:14px;"><div class="sh-title">Activity Rings</div></div>
+        <div class="rings-row" id="rings"></div>
+      </div>
+    </div>
+
+    <!-- ═══ SETTINGS ═══ -->
+    <div class="page" id="page-settings">
+      <div class="set-sec">
+        <div class="set-sh">Account</div>
+        <div class="set-row">
+          <div class="set-info"><div class="set-nm" id="setUNm">Guest</div><div class="set-ds" id="setUEm">Local only</div></div>
+          <button class="sbtn" style="background:var(--bg3);color:var(--text2);" onclick="doLogout()">Sign Out</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sh">Notifications</div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Activity Reminders</div><div class="set-ds">2 min before each schedule item</div></div><div class="tog on" id="togNotif" onclick="togSet(this,'notifications')"><div class="tog-th"></div></div></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Workout Notifications</div><div class="set-ds">Push alert before each exercise set</div></div><div class="tog on" id="togWkNotif" onclick="togSet(this,'wkNotifications')"><div class="tog-th"></div></div></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Sound Alerts</div><div class="set-ds">Chime with every notification</div></div><div class="tog on" id="togSound" onclick="togSet(this,'sound')"><div class="tog-th"></div></div></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Daily Summary</div><div class="set-ds">End-of-day summary at 9 PM</div></div><div class="tog" id="togSum" onclick="togSet(this,'summary')"><div class="tog-th"></div></div></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sh">Step Goals</div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Morning Walk Goal</div></div><select class="sel" id="mGoalSel" onchange="updateGoals()"><option value="5000">5,000</option><option value="6000">6,000</option><option value="7000">7,000</option><option value="8000" selected>8,000</option><option value="10000">10,000</option></select></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Evening Walk Goal</div></div><select class="sel" id="eGoalSel" onchange="updateGoals()"><option value="5000">5,000</option><option value="6000">6,000</option><option value="7000" selected>7,000</option><option value="8000">8,000</option></select></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Daily Total Goal</div></div><select class="sel" id="totGoalSel" onchange="updateGoals()"><option value="10000">10,000</option><option value="12000">12,000</option><option value="15000" selected>15,000</option><option value="20000">20,000</option></select></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sh">Appearance & Data</div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Theme</div></div><button class="sbtn" onclick="document.getElementById('themeBtn').click()">Toggle</button></div>
+        <div class="set-row"><div class="set-info"><div class="set-nm">Reset Today</div><div class="set-ds">Clear all today's progress</div></div><button class="sbtn" style="background:var(--danger);color:#fff;" onclick="resetDay()">Reset</button></div>
+      </div>
+      <div class="fb-badge">🔥 Firebase connected — <strong>fit-track-buddy</strong> — Real-time sync</div>
+      <button class="save-btn" onclick="saveSettings()">💾 Save Settings to Firebase</button>
+    </div>
+
+  </div><!-- end main -->
+</div><!-- end shell -->
+
+<!-- Manual Steps Modal -->
+<div class="manual-modal" id="manualModal">
+  <div class="mm-box">
+    <div class="mm-title">➕ Add Steps Manually</div>
+    <div class="mm-field">
+      <label class="alabel">Steps to add</label>
+      <input class="ainput" type="number" id="manualStepsInp" placeholder="e.g. 2000" min="1" max="30000"/>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="abtn" onclick="addManualSteps()" style="flex:1;">Add Steps</button>
+      <button class="sbtn" style="background:var(--bg3);color:var(--text2);" onclick="closeManual()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div id="toasts"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     FIREBASE MODULE (ESM)
+═══════════════════════════════════════════════════════ -->
+<script type="module">
+  import { initializeApp }         from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+  import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics.js";
+  import {
+    getAuth, onAuthStateChanged,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    signInWithPopup, GoogleAuthProvider,
+    signOut, updateProfile
+  } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+  import {
+    getDatabase, ref, set, get, update, onValue
+  } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey:"AIzaSyDSDXfbImdccUg0vMIUWm9pAvxwMPc43Gs",
+    authDomain:"fit-track-buddy.firebaseapp.com",
+    databaseURL:"https://fit-track-buddy-default-rtdb.firebaseio.com",
+    projectId:"fit-track-buddy",
+    storageBucket:"fit-track-buddy.firebasestorage.app",
+    messagingSenderId:"213663327399",
+    appId:"1:213663327399:web:1c957957b2495016e2a782",
+    measurementId:"G-2BT945CNVK"
+  };
+
+  const fbApp = initializeApp(firebaseConfig);
+  const fba   = getAnalytics(fbApp);
+  const auth  = getAuth(fbApp);
+  const db    = getDatabase(fbApp);
+  const gProv = new GoogleAuthProvider();
+
+  const todayKey = ()=>new Date().toISOString().split('T')[0].replace(/-/g,'_');
+  const setMsg   = t=>{const e=document.getElementById('ldMsg');if(e)e.textContent=t;};
+  const syncUI   = s=>{
+    const p=document.getElementById('syncChip'),t=document.getElementById('syncTxt');
+    if(!p)return; p.className='sync-chip '+s;
+    t.textContent=s==='synced'?'Synced':s==='syncing'?'Syncing…':'Offline';
+  };
+  const hideLoader=()=>{const e=document.getElementById('loader');e.classList.add('out');setTimeout(()=>e.style.display='none',500);};
+  const showAuth =()=>document.getElementById('authScreen').classList.add('show');
+  const hideAuth =()=>document.getElementById('authScreen').classList.remove('show');
+  const showApp  =()=>{hideAuth();document.getElementById('appShell').style.display='grid';};
+  const showErr  =m=>{const e=document.getElementById('aErr');e.textContent=m;e.classList.add('on');};
+  const hideErr  =()=>document.getElementById('aErr').classList.remove('on');
+  const errMap={'auth/user-not-found':'No account with this email','auth/wrong-password':'Wrong password','auth/email-already-in-use':'Email already registered','auth/weak-password':'Password too weak','auth/invalid-email':'Invalid email address','auth/popup-closed-by-user':'Sign-in was cancelled','auth/network-request-failed':'Network error'};
+  const fErr=c=>errMap[c]||'Authentication failed. Try again.';
+
+  window._fb={auth,db,ref,set,get,update,onValue,gProv,
+    signInWithEmailAndPassword,createUserWithEmailAndPassword,
+    signInWithPopup,signOut,updateProfile,logEvent,fba};
+
+  setMsg('Checking authentication…');
+  onAuthStateChanged(auth,async user=>{
+    if(user){await boot(user);}
+    else{hideLoader();showAuth();}
+  });
+
+  async function boot(user){
+    setMsg('Loading your data…');
+    window._uid=user.uid; window._currentUser=user;
+    const name=user.displayName||user.email?.split('@')[0]||'User';
+    document.getElementById('uAv').textContent=name[0].toUpperCase();
+    document.getElementById('uNm').textContent=name;
+    document.getElementById('uSync').textContent='● Firebase Synced';
+    document.getElementById('setUNm').textContent=name;
+    document.getElementById('setUEm').textContent=user.email||'anonymous';
+    try{
+      const uSnap=await get(ref(db,`users/${user.uid}`));
+      if(uSnap.exists()){
+        const d=uSnap.val();
+        if(d.settings)Object.assign(window._S,d.settings);
+        if(d.streak)window._S.streak=d.streak;
+        if(d.weeklyData)window._S.weeklyData=d.weeklyData;
+      }else{
+        await set(ref(db,`users/${user.uid}`),{name,email:user.email||'',createdAt:Date.now(),streak:1,weeklyData:[0,0,0,0,0,0,0],settings:{}});
+      }
+      const dSnap=await get(ref(db,`users/${user.uid}/daily/${todayKey()}`));
+      if(dSnap.exists()){
+        const d=dSnap.val();
+        window._S.completedActivities=d.completedActivities||{};
+        window._S.completedMeals=d.completedMeals||{};
+        window._S.completedExercises=d.completedExercises||{};
+        window._S.morningSteps=d.morningSteps||0;
+        window._S.eveningSteps=d.eveningSteps||0;
+        window._S.totalSteps=d.totalSteps||0;
+      }
+      onValue(ref(db,`users/${user.uid}/daily/${todayKey()}`),snap=>{
+        if(!snap.exists())return;
+        const d=snap.val();
+        window._S.completedActivities=d.completedActivities||{};
+        window._S.completedMeals=d.completedMeals||{};
+        window._S.completedExercises=d.completedExercises||{};
+        window._S.morningSteps=d.morningSteps||0;
+        window._S.eveningSteps=d.eveningSteps||0;
+        window._S.totalSteps=d.totalSteps||window._S.totalSteps||0;
+        if(window._appReady){renderSchedule();updateStepUI();}
+        syncUI('synced');
+      });
+    }catch(e){console.error(e);window.showToast('⚠️ Sync Issue','Using local data','warn');}
+    syncUI('synced');hideLoader();showApp();
+    window._appReady=false;
+    window.initApp();
+    logEvent(fba,'app_open',{uid:user.uid});
+  }
+
+  window.saveState=async function(){
+    const uid=window._uid;
+    if(!uid){localSave();return;}
+    syncUI('syncing');
+    const s=window._S;
+    try{
+      await update(ref(db,`users/${uid}/daily/${todayKey()}`),{
+        completedActivities:s.completedActivities||{},
+        completedMeals:s.completedMeals||{},
+        completedExercises:s.completedExercises||{},
+        morningSteps:s.morningSteps||0,
+        eveningSteps:s.eveningSteps||0,
+        totalSteps:s.totalSteps||0,
+        updatedAt:Date.now()
+      });
+      const idx=new Date().getDay()===0?6:new Date().getDay()-1;
+      const done=Object.values(s.completedActivities||{}).filter(Boolean).length;
+      s.weeklyData[idx]=Math.round((done/8)*100);
+      await set(ref(db,`users/${uid}/weeklyData`),s.weeklyData);
+      syncUI('synced');
+    }catch(e){console.error(e);localSave();syncUI('offline');}
+  };
+
+  window.saveSettingsFirebase=async function(){
+    const uid=window._uid;if(!uid)return;
+    const s=window._S;
+    await set(ref(db,`users/${uid}/settings`),{
+      notifications:s.notifications,wkNotifications:s.wkNotifications,
+      sound:s.sound,summary:s.summary,theme:s.theme,
+      mGoal:s.mGoal,eGoal:s.eGoal,totGoal:s.totGoal
+    });
+  };
+
+  /* Auth handlers */
+  window.doLogin=async function(){
+    const e=document.getElementById('lEm').value.trim(),p=document.getElementById('lPw').value;
+    const btn=document.getElementById('lBtn');
+    if(!e||!p){showErr('Please enter email and password');return;}
+    btn.disabled=true;btn.textContent='Signing in…';
+    try{await signInWithEmailAndPassword(auth,e,p);hideErr();}
+    catch(err){btn.disabled=false;btn.textContent='Sign In →';showErr(fErr(err.code));}
+  };
+  window.doRegister=async function(){
+    const nm=document.getElementById('rNm').value.trim(),e=document.getElementById('rEm').value.trim(),p=document.getElementById('rPw').value;
+    const btn=document.getElementById('rBtn');
+    if(!nm||!e||!p){showErr('Please fill all fields');return;}
+    if(p.length<6){showErr('Password must be 6+ chars');return;}
+    btn.disabled=true;btn.textContent='Creating…';
+    try{const c=await createUserWithEmailAndPassword(auth,e,p);await updateProfile(c.user,{displayName:nm});hideErr();}
+    catch(err){btn.disabled=false;btn.textContent='Create Account →';showErr(fErr(err.code));}
+  };
+  window.doGoogle=async function(){
+    try{await signInWithPopup(auth,gProv);}
+    catch(err){showErr(fErr(err.code));}
+  };
+  window.doLogout=async function(){
+    if(confirm('Sign out of FitPulse?')){
+      await signOut(auth);window._uid=null;window._currentUser=null;
+      document.getElementById('appShell').style.display='none';showAuth();
+    }
+  };
+  window.asGuest=function(){
+    window._uid=null;window._currentUser=null;
+    hideLoader();hideAuth();
+    document.getElementById('appShell').style.display='grid';
+    document.getElementById('uAv').textContent='G';
+    document.getElementById('uNm').textContent='Guest';
+    document.getElementById('uSync').textContent='● Local only';
+    syncUI('offline');
+    window.saveState=localSave;
+    window.initApp();
+  };
+  window.switchTab=function(t){
+    document.getElementById('tabL').classList.toggle('on',t==='login');
+    document.getElementById('tabR').classList.toggle('on',t==='register');
+    document.getElementById('fL').style.display=t==='login'?'block':'none';
+    document.getElementById('fR').style.display=t==='register'?'block':'none';
+    hideErr();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){
+      if(document.getElementById('tabL').classList.contains('on'))doLogin();
+      else doRegister();
+    }
+  });
+  function localSave(){try{localStorage.setItem('fp',JSON.stringify(window._S));}catch(e){}}
+</script>
+
+<!-- ═══════════════════════════════════════════════════════
+     APP LOGIC
+═══════════════════════════════════════════════════════ -->
+<script>
+  /* ═══ STATIC DATA ═══ */
+  const SCHEDULE=[
+    {id:'mwalk', time:'6:00 AM', icon:'🌅',name:'Morning Walk',       desc:'8,000 steps outside'},
+    {id:'bfast', time:'7:30 AM', icon:'🥣',name:'Breakfast',          desc:'Nutritious morning meal'},
+    {id:'msnack',time:'10:30 AM',icon:'🍎',name:'Mid-Morning Snack',  desc:'Light healthy snack'},
+    {id:'lunch', time:'1:00 PM', icon:'🍱',name:'Lunch',              desc:'Balanced main meal'},
+    {id:'esnack',time:'4:00 PM', icon:'🥜',name:'Evening Snack',      desc:'Pre-workout fuel'},
+    {id:'ewalk', time:'5:30 PM', icon:'🌆',name:'Evening Walk',       desc:'7,000 steps'},
+    {id:'workout',time:'6:30 PM',icon:'💪',name:'Workout',            desc:'Daily exercise routine'},
+    {id:'dinner',time:'8:00 PM', icon:'🍛',name:'Dinner',             desc:'Light healthy dinner'},
+  ];
+  const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const DIET={
+    Monday:   {breakfast:{items:['Oats porridge + banana','Low-fat milk','5 almonds'],cal:320},midSnack:{items:['Apple','Walnuts handful'],cal:140},lunch:{items:['2 chapati','Dal tadka','Mixed veg','Salad'],cal:450},eveningSnack:{items:['Sprouts chaat','Lemon water'],cal:120},dinner:{items:['Brown rice','Moong dal','Stir-fried veggies'],cal:380}},
+    Tuesday:  {breakfast:{items:['Veg poha','1 banana','Green tea'],cal:300},midSnack:{items:['Roasted chana','Buttermilk'],cal:130},lunch:{items:['2 chapati','Chana masala','Raita','Salad'],cal:460},eveningSnack:{items:['Papaya + melon bowl'],cal:110},dinner:{items:['Veg khichdi','Low-fat curd'],cal:360}},
+    Wednesday:{breakfast:{items:['Moong dal cheela (2)','Mint chutney','Milk'],cal:340},midSnack:{items:['Orange','Mixed seeds'],cal:145},lunch:{items:['2 chapati','Rajma','Cucumber salad','Chaas'],cal:470},eveningSnack:{items:['Dhokla 2 pcs','Herbal tea'],cal:135},dinner:{items:['Palak paneer light','1 chapati','Salad'],cal:390}},
+    Thursday: {breakfast:{items:['Upma with veggies','Banana','Milk'],cal:310},midSnack:{items:['Pear','1 tsp peanut butter'],cal:150},lunch:{items:['Brown rice','Dal fry','Bhindi sabzi','Salad'],cal:455},eveningSnack:{items:['Roasted makhana','Green tea'],cal:120},dinner:{items:['2 chapati','Mixed veg curry','Curd'],cal:375}},
+    Friday:   {breakfast:{items:['Besan cheela','Tomato chutney','Green tea'],cal:295},midSnack:{items:['Guava','10 cashews'],cal:140},lunch:{items:['2 chapati','Chole','Onion salad','Buttermilk'],cal:465},eveningSnack:{items:['Sprouts salad','Lemon water'],cal:115},dinner:{items:['Khichdi','Stir-fried greens'],cal:365}},
+    Saturday: {breakfast:{items:['Idli (3)','Sambar','Coconut chutney'],cal:330},midSnack:{items:['Pomegranate','Roasted peanuts'],cal:155},lunch:{items:['2 chapati','Paneer bhurji','Salad','Curd'],cal:480},eveningSnack:{items:['Corn chaat','Lime water'],cal:130},dinner:{items:['Veg soup','2 multigrain rotis'],cal:340}},
+    Sunday:   {breakfast:{items:['Dosa (2)','Sambar','Mint chutney'],cal:350},midSnack:{items:['Mixed fruit bowl','5 almonds'],cal:160},lunch:{items:['Pulao (sm)','Dal makhani light','Raita'],cal:490},eveningSnack:{items:['Roasted chana','Herbal tea'],cal:120},dinner:{items:['1 chapati','Veg stew','Salad'],cal:355}},
+  };
+  const WORKOUTS=[
+    {week:'Week 1',desc:'Foundation — Build base strength',time:'6:30 PM',exs:[
+      {id:'w1s',name:'Squats',        icon:'🏋️',sets:'3 × 10',dur:60, tip:'Back straight, feet shoulder-width',notifMin:2},
+      {id:'w1p',name:'Push-ups',      icon:'💪', sets:'3 × 8', dur:50, tip:'Start on knees if needed',notifMin:7},
+      {id:'w1j',name:'Jumping Jacks', icon:'⚡', sets:'3 × 30s',dur:30,tip:'Full range of motion',notifMin:12},
+      {id:'w1l',name:'Plank',         icon:'🧱', sets:'3 × 20s',dur:20,tip:'Core tight, breathe steadily',notifMin:17},
+    ]},
+    {week:'Week 2',desc:'Build — Increase reps & intensity',time:'6:30 PM',exs:[
+      {id:'w2s',name:'Squats',         icon:'🏋️',sets:'3 × 15',dur:90, tip:'1 second pause at bottom',notifMin:2},
+      {id:'w2p',name:'Push-ups',       icon:'💪', sets:'3 × 12',dur:70, tip:'Full push-ups now',notifMin:8},
+      {id:'w2j',name:'Jumping Jacks',  icon:'⚡', sets:'3 × 45s',dur:45,tip:'Increase speed',notifMin:15},
+      {id:'w2l',name:'Plank',          icon:'🧱', sets:'3 × 30s',dur:30,tip:'Try alternating leg lifts',notifMin:22},
+    ]},
+    {week:'Week 3',desc:'Intensity — Compound movements',time:'6:30 PM',exs:[
+      {id:'w3s',name:'Jump Squats',      icon:'🏋️',sets:'3 × 12',  dur:90, tip:'Explode upward',notifMin:2},
+      {id:'w3p',name:'Diamond Push-ups', icon:'💪', sets:'3 × 10', dur:70, tip:'Hands form diamond',notifMin:9},
+      {id:'w3j',name:'High Knees',       icon:'⚡', sets:'3 × 45s',dur:45, tip:'Drive knees to waist',notifMin:16},
+      {id:'w3l',name:'Side Plank',       icon:'🧱', sets:'2×30s/side',dur:30,tip:'Hip off ground',notifMin:23},
+    ]},
+    {week:'Week 4',desc:'Peak — Maximum effort',time:'6:30 PM',exs:[
+      {id:'w4s',name:'Bulgarian Squats', icon:'🏋️',sets:'3×12/leg',dur:120,tip:'Use chair for rear leg',notifMin:2},
+      {id:'w4p',name:'Wide Push-ups',    icon:'💪', sets:'3 × 15', dur:80, tip:'Slow lowering phase',notifMin:10},
+      {id:'w4j',name:'Burpees',          icon:'⚡', sets:'3 × 8',  dur:60, tip:'Full explosive movement',notifMin:18},
+      {id:'w4l',name:'Hollow Hold',      icon:'🧱', sets:'3 × 40s',dur:40, tip:'Lower back to floor',notifMin:25},
+    ]},
+  ];
+  const QUOTES=[
+    '🔥 Stay consistent — results come to those who show up every single day!',
+    '💪 No excuses. Your goals don\'t care about your mood.',
+    '⚡ Every step counts. 15,000 is just 1,500 × 10.',
+    '🌟 You are one workout away from a great mood.',
+    '🏃 The body achieves what the mind believes.',
+    '✨ Small daily improvements → stunning results.',
+    '🎯 Discipline is choosing what you want most, over what you want now.',
+    '🚀 Push harder than yesterday for a different tomorrow.',
+  ];
+
+  /* ═══ STATE ═══ */
+  window._S={
+    completedActivities:{},completedMeals:{},completedExercises:{},
+    morningSteps:0,eveningSteps:0,totalSteps:0,
+    currentWeek:0,timers:{},timerIntervals:{},
+    notifications:true,wkNotifications:true,sound:true,summary:false,
+    theme:'dark',streak:1,weeklyData:[0,0,0,0,0,0,0],
+    mGoal:8000,eGoal:7000,totGoal:15000,
+    workoutNotifScheduled:[],
+  };
+  const S=()=>window._S;
+  if(!window.saveState)window.saveState=()=>{try{localStorage.setItem('fp',JSON.stringify(S()));}catch(e){}};
+
+  /* ═══ NAVIGATION ═══ */
+  const TITLES={dashboard:'Dashboard',diet:'Diet Plan',workout:'Workout',steps:'Step Counter',progress:'Progress',settings:'Settings'};
+  function navTo(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+    document.getElementById('page-'+id).classList.add('on');
+    document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('on');
+    document.getElementById('pgTitle').textContent=TITLES[id];
+    closeSidebar();
+    if(id==='progress')renderProgress();
+    if(id==='steps')updateStepUI();
+    if(id==='workout'){renderWorkoutNotifPanel();renderWorkout();}
+  }
+  document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>navTo(n.dataset.page)));
+  document.getElementById('hamBtn').addEventListener('click',()=>{
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('on');
+  });
+  function closeSidebar(){
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('on');
+  }
+
+  /* ═══ DATE / THEME ═══ */
+  function updateDate(){
+    document.getElementById('dateChip').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'});
+  }
+  document.getElementById('themeBtn').addEventListener('click',()=>{
+    document.body.classList.toggle('lm');
+    const L=document.body.classList.contains('lm');
+    S().theme=L?'light':'dark';
+    document.getElementById('thIco').textContent=L?'☀️':'🌙';
+    document.getElementById('thLbl').textContent=L?'Light Mode':'Dark Mode';
+    window.saveState();
+  });
+  function applyTheme(){
+    if(S().theme==='light'){document.body.classList.add('lm');document.getElementById('thIco').textContent='☀️';document.getElementById('thLbl').textContent='Light Mode';}
+  }
+
+  /* ═══ TOAST ═══ */
+  window.showToast=function(title,msg,type='success',dur=3500){
+    const tc=document.getElementById('toasts');
+    const t=document.createElement('div');
+    t.className=`toast ${type}`;
+    t.innerHTML=`<div class="ti">${{success:'✅',warn:'⏰',info:'ℹ️',danger:'🚨'}[type]||'🔔'}</div>
+      <div class="tb2"><div class="tt">${title}</div>${msg?`<div class="tm">${msg}</div>`:''}</div>`;
+    tc.appendChild(t);
+    if(S().sound)playChime();
+    setTimeout(()=>{t.style.animation='tIn .3s ease reverse';setTimeout(()=>t.remove(),300);},dur);
+  };
+  function playChime(freq=880){
+    try{
+      const ctx=new(window.AudioContext||window.webkitAudioContext)();
+      const osc=ctx.createOscillator(),g=ctx.createGain();
+      osc.connect(g);g.connect(ctx.destination);
+      osc.frequency.setValueAtTime(freq,ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(440,ctx.currentTime+0.2);
+      g.gain.setValueAtTime(0.25,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.5);
+      osc.start();osc.stop(ctx.currentTime+0.5);
+    }catch(e){}
+  }
+
+  /* ═══════════════════════════════════════════════
+     PEDOMETER — Real Accelerometer Step Detection
+  ═══════════════════════════════════════════════ */
+  const PED={
+    active:false,
+    steps:0,
+    startTime:null,
+    // Accelerometer state
+    lastMag:0,
+    lastPeak:false,
+    threshold:12,        // g-force threshold for step detection
+    minInterval:300,     // ms minimum between steps (prevents double counting)
+    lastStepTime:0,
+    // Smoothing buffer
+    magBuffer:[],
+    bufSize:5,
+    // Listeners
+    motionHandler:null,
+    watchId:null,
+  };
+
+  function pedStart(){
+    if(PED.active)return;
+    // First check if DeviceMotion is available
+    if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+      // iOS 13+ requires permission
+      DeviceMotionEvent.requestPermission().then(state=>{
+        if(state==='granted') startAccelerometer();
+        else showPedError('Motion permission denied. Use manual entry.');
+      }).catch(()=>showPedError('Motion permission denied. Use manual entry.'));
+    } else if(typeof DeviceMotionEvent !== 'undefined' && window.DeviceMotionEvent){
+      // Android / other browsers — start directly
+      startAccelerometer();
+    } else {
+      // No sensor — fallback to GPS-based or manual
+      showPedError('Accelerometer not available. Use manual entry.');
+    }
+  }
+
+  function startAccelerometer(){
+    PED.active=true;
+    PED.startTime=PED.startTime||Date.now();
+    setSensorStatus('active','● Counting steps…');
+    document.getElementById('pedStartBtn').style.display='none';
+    document.getElementById('pedStopBtn').style.display='inline-flex';
+    document.getElementById('pedStatus').textContent='Active';
+    PED.motionHandler=function(e){
+      const acc=e.accelerationIncludingGravity||e.acceleration;
+      if(!acc)return;
+      const x=acc.x||0,y=acc.y||0,z=acc.z||0;
+      const mag=Math.sqrt(x*x+y*y+z*z);
+      // Smooth magnitude using moving average
+      PED.magBuffer.push(mag);
+      if(PED.magBuffer.length>PED.bufSize)PED.magBuffer.shift();
+      const smooth=PED.magBuffer.reduce((a,b)=>a+b,0)/PED.magBuffer.length;
+      // Peak detection
+      const now=Date.now();
+      const isPeak=smooth>PED.threshold;
+      if(isPeak&&!PED.lastPeak&&(now-PED.lastStepTime)>PED.minInterval){
+        PED.steps++;
+        PED.lastStepTime=now;
+        updatePedUI();
+        // Auto-save every 50 steps
+        if(PED.steps%50===0){
+          S().totalSteps=PED.steps;
+          window.saveState();
+        }
+      }
+      PED.lastPeak=isPeak;
+      PED.lastMag=smooth;
+    };
+    window.addEventListener('devicemotion',PED.motionHandler,{passive:true});
+    showToast('👟 Pedometer Started','Walk around — steps are being counted!');
+  }
+
+  function pedStop(){
+    if(!PED.active)return;
+    PED.active=false;
+    if(PED.motionHandler)window.removeEventListener('devicemotion',PED.motionHandler);
+    setSensorStatus('','● Stopped');
+    document.getElementById('pedStartBtn').style.display='inline-flex';
+    document.getElementById('pedStopBtn').style.display='none';
+    document.getElementById('pedStatus').textContent='Stopped';
+    // Save to state
+    S().totalSteps=PED.steps;
+    window.saveState();
+    updateStepUI();
+    showToast('⏹ Counter Stopped',`${PED.steps.toLocaleString()} steps saved`);
+  }
+
+  function pedReset(){
+    if(PED.active)pedStop();
+    PED.steps=0;
+    PED.startTime=null;
+    PED.magBuffer=[];
+    PED.lastPeak=false;
+    PED.lastStepTime=0;
+    S().totalSteps=0;
+    updatePedUI();
+    setSensorStatus('','Sensor reset');
+    document.getElementById('pedStartBtn').style.display='inline-flex';
+    document.getElementById('pedStopBtn').style.display='none';
+    document.getElementById('pedStatus').textContent='Tap Start';
+    window.saveState();
+    showToast('↺ Reset','Step counter cleared');
+  }
+
+  function updatePedUI(){
+    const goal=S().totGoal||15000;
+    const steps=PED.steps;
+    const pct=Math.min((steps/goal)*100,100);
+    const circ=2*Math.PI*80;
+    document.getElementById('pedNum').textContent=steps.toLocaleString();
+    document.getElementById('pedRingFill').style.strokeDashoffset=circ*(1-pct/100);
+    document.getElementById('pedPct').textContent=Math.round(pct)+'%';
+    // Calories: ~0.04 kcal per step
+    document.getElementById('pedCals').textContent=Math.round(steps*0.04);
+    // Distance: avg stride ~0.75m
+    document.getElementById('pedKm').textContent=(steps*0.00075).toFixed(2);
+    // Time
+    if(PED.startTime){
+      const mins=Math.round((Date.now()-PED.startTime)/60000);
+      document.getElementById('pedMin').textContent=mins;
+    }
+    // Color ring when goal reached
+    if(steps>=goal){
+      document.getElementById('pedNum').style.color='var(--accent)';
+      if(steps===goal)showToast('🎉 Goal Reached!',`${goal.toLocaleString()} steps done!`,'success',5000);
+    }
+  }
+
+  function setSensorStatus(cls,txt){
+    const el=document.getElementById('sensorStatus');
+    el.className='ped-sensor-status'+(cls?' '+cls:'');
+    document.getElementById('sensorTxt').textContent=txt;
+  }
+  function showPedError(msg){
+    setSensorStatus('err',msg);
+    showToast('📱 Sensor Unavailable',msg,'warn');
+  }
+
+  // Assign current pedometer count to a walk slot
+  window.assignSteps=function(type){
+    const steps=PED.steps;
+    if(steps===0){showToast('No steps yet','Start the counter first','warn');return;}
+    S()[`${type}Steps`]=steps;
+    window.saveState();updateStepUI();
+    const goal=type==='morning'?S().mGoal:S().eGoal;
+    document.getElementById(`${type==='morning'?'mAssignBtn':'eAssignBtn'}`).classList.add('done');
+    showToast(`✅ ${type==='morning'?'Morning':'Evening'} Steps Set`,`${steps.toLocaleString()} steps assigned`);
+    if(steps>=goal){
+      toggleAct(type==='morning'?'mwalk':'ewalk');
+    }
+  };
+
+  // Manual entry
+  window.openManual=function(){document.getElementById('manualModal').classList.add('show');};
+  window.closeManual=function(){document.getElementById('manualModal').classList.remove('show');};
+  window.addManualSteps=function(){
+    const v=parseInt(document.getElementById('manualStepsInp').value);
+    if(isNaN(v)||v<1){showToast('Invalid','Enter valid step count','warn');return;}
+    PED.steps+=v;
+    S().totalSteps=PED.steps;
+    updatePedUI();updateStepUI();window.saveState();
+    closeManual();
+    showToast('➕ Steps Added',`+${v.toLocaleString()} steps`);
+  };
+
+  // Log walk manually to morning/evening
+  window.logWalk=function(type){
+    const inp=document.getElementById(type==='morning'?'mInp':'eInp');
+    const val=parseInt(inp.value);
+    const goal=type==='morning'?S().mGoal:S().eGoal;
+    if(isNaN(val)||val<0){showToast('Invalid','Enter a valid step count','warn');return;}
+    S()[`${type}Steps`]=Math.min(val,goal);inp.value='';
+    window.saveState();updateStepUI();
+    if(S()[`${type}Steps`]>=goal){
+      showToast(`🎉 ${type==='morning'?'Morning':'Evening'} Goal!`,`${goal.toLocaleString()} steps!`);
+      toggleAct(type==='morning'?'mwalk':'ewalk');
+    }else showToast('👟 Logged!',`${val.toLocaleString()} steps saved`);
+  };
+
+  function updateStepUI(){
+    const ms=S().morningSteps,es=S().eveningSteps;
+    const tot=ms+es;
+    const mg=S().mGoal||8000,eg=S().eGoal||7000,tg=S().totGoal||15000;
+    // Morning
+    document.getElementById('mSD').innerHTML=`${ms.toLocaleString()} <span>/ ${mg.toLocaleString()}</span>`;
+    const mp=Math.min((ms/mg)*100,100);
+    document.getElementById('mBar').style.width=mp+'%';
+    document.getElementById('mPct').textContent=Math.round(mp)+'%';
+    document.getElementById('mRem').textContent=`${Math.max(0,mg-ms).toLocaleString()} left`;
+    // Evening
+    document.getElementById('eSD').innerHTML=`${es.toLocaleString()} <span>/ ${eg.toLocaleString()}</span>`;
+    const ep=Math.min((es/eg)*100,100);
+    document.getElementById('eBar').style.width=ep+'%';
+    document.getElementById('ePct').textContent=Math.round(ep)+'%';
+    document.getElementById('eRem').textContent=`${Math.max(0,eg-es).toLocaleString()} left`;
+    // Total
+    document.getElementById('totSD').innerHTML=`${tot.toLocaleString()} <span>/ ${tg.toLocaleString()}</span>`;
+    const tp=Math.min((tot/tg)*100,100);
+    document.getElementById('totBar').style.width=tp+'%';
+    document.getElementById('totPct').textContent=Math.round(tp)+'%';
+    document.getElementById('totCals').textContent=Math.round(tot*0.04);
+    // Also update pedometer total if it hasn't been started
+    if(!PED.active&&PED.steps===0&&tot>0){
+      document.getElementById('sTotalSteps').textContent=tot.toLocaleString();
+    }
+    updateCals();
+  }
+  window.updateStepUI=updateStepUI;
+
+  /* ═══ GOALS SETTINGS ═══ */
+  window.updateGoals=function(){
+    S().mGoal=parseInt(document.getElementById('mGoalSel').value)||8000;
+    S().eGoal=parseInt(document.getElementById('eGoalSel').value)||7000;
+    S().totGoal=parseInt(document.getElementById('totGoalSel').value)||15000;
+    document.getElementById('mGoalTxt').textContent=S().mGoal.toLocaleString();
+    document.getElementById('eGoalTxt').textContent=S().eGoal.toLocaleString();
+    document.getElementById('pedGoalTxt').textContent=S().totGoal.toLocaleString();
+    updateStepUI();
+  };
+
+  /* ═══════════════════════════════════════════════
+     WORKOUT NOTIFICATIONS — Proper scheduling
+  ═══════════════════════════════════════════════ */
+  // Tracks scheduled timeouts so we can cancel
+  let wkNotifTimeouts=[];
+
+  function scheduleWorkoutNotifications(){
+    // Clear old timeouts
+    wkNotifTimeouts.forEach(t=>clearTimeout(t));
+    wkNotifTimeouts=[];
+    S().workoutNotifScheduled=[];
+    if(!S().wkNotifications)return;
+    if(Notification.permission!=='granted')return;
+
+    const now=new Date();
+    const wp=WORKOUTS[S().currentWeek];
+
+    // Parse workout start time (6:30 PM)
+    const [ts,period]=wp.time.split(' ');
+    const [h,m]=ts.split(':').map(Number);
+    let hr=h;if(period==='PM'&&h!==12)hr+=12;
+    const workoutStart=new Date(now);
+    workoutStart.setHours(hr,m,0,0);
+
+    wp.exs.forEach((ex,idx)=>{
+      if(S().completedExercises[ex.id])return;
+      // Fire notification notifMin minutes after workout starts
+      const fireTime=new Date(workoutStart.getTime()+(ex.notifMin||idx*5)*60*1000);
+      const delay=fireTime-now;
+      const scheduled={id:ex.id,name:ex.name,fireAt:fireTime.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),status:'pending'};
+      S().workoutNotifScheduled.push(scheduled);
+      if(delay>0&&delay<86400000){
+        const tid=setTimeout(()=>{
+          if(S().completedExercises[ex.id])return;
+          // Browser push notification
+          if(Notification.permission==='granted'){
+            const n=new Notification(`💪 Time for ${ex.name}!`,{
+              body:`${ex.sets} — ${ex.tip}. Tap to open FitPulse.`,
+              icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">💪</text></svg>',
+              tag:`workout-${ex.id}`,
+              requireInteraction:true,
+            });
+            n.onclick=()=>{window.focus();navTo('workout');};
+          }
+          // In-app toast
+          showToast(`💪 ${ex.name}!`,`${ex.sets} — ${ex.tip}`,'info',8000);
+          playChime(660);
+          // Update panel
+          const item=S().workoutNotifScheduled.find(x=>x.id===ex.id);
+          if(item){item.status='fired';}
+          renderWorkoutNotifPanel();
+        },delay);
+        wkNotifTimeouts.push(tid);
+        scheduled.status='set';
+      } else if(delay<=0){
+        scheduled.status='past';
+      }
+    });
+
+    renderWorkoutNotifPanel();
+  }
+
+  function renderWorkoutNotifPanel(){
+    const grid=document.getElementById('wnpGrid');
+    if(!grid)return;
+    const wp=WORKOUTS[S().currentWeek];
+    grid.innerHTML=wp.exs.map(ex=>{
+      const done=!!S().completedExercises[ex.id];
+      const sched=S().workoutNotifScheduled?.find(x=>x.id===ex.id);
+      let stClass='',stLbl='';
+      if(done){stClass='done-lbl';stLbl='Done ✓';}
+      else if(sched?.status==='fired'){stClass='done-lbl';stLbl='Notified ✓';}
+      else if(sched?.status==='set'){stClass='set-lbl';stLbl=`@ ${sched.fireAt}`;}
+      else if(sched?.status==='past'){stLbl='Past';}
+      else{stLbl='Not set';}
+      const cls=done?'fired':sched?.status==='set'?'set':'';
+      return `<div class="wnp-item ${cls}">
+        <span class="wnp-ico">${ex.icon}</span>
+        <div class="wnp-info">
+          <div class="wnp-nm">${ex.name}</div>
+          <div class="wnp-t">${ex.sets}</div>
+        </div>
+        <span class="wnp-state ${stClass}">${stLbl}</span>
+      </div>`;
+    }).join('');
+  }
+
+  /* ═══ ACTIVITY SCHEDULE NOTIFICATIONS ═══ */
+  let schedNotifTimeouts=[];
+  function scheduleActivityNotifications(){
+    schedNotifTimeouts.forEach(t=>clearTimeout(t));
+    schedNotifTimeouts=[];
+    if(!S().notifications)return;
+    if(Notification.permission!=='granted')return;
+    const now=new Date();
+    SCHEDULE.forEach(act=>{
+      if(S().completedActivities[act.id])return;
+      const[ts,p]=act.time.split(' ');const[h,m]=ts.split(':').map(Number);
+      let hr=h;if(p==='PM'&&h!==12)hr+=12;if(p==='AM'&&h===12)hr=0;
+      const fire=new Date(now);fire.setHours(hr,m-2,0,0);
+      const delay=fire-now;
+      if(delay>0&&delay<86400000){
+        const tid=setTimeout(()=>{
+          if(Notification.permission==='granted'&&!S().completedActivities[act.id]){
+            new Notification(`FitPulse ⏰ — ${act.name}`,{
+              body:`Starting in 2 minutes! ${act.desc}`,
+              tag:`activity-${act.id}`,
+            });
+          }
+          showToast('⏰ Starting Soon!',`${act.icon} ${act.name} in 2 minutes!`,'warn',5000);
+        },delay);
+        schedNotifTimeouts.push(tid);
+      }
+    });
+  }
+
+  /* Request notifications */
+  document.getElementById('notifBtn').addEventListener('click',async()=>{
+    if(!('Notification' in window)){showToast('Not Supported','Notifications not available','warn');return;}
+    const p=await Notification.requestPermission();
+    if(p==='granted'){
+      showToast('🔔 Notifications On','You\'ll be reminded before each activity & workout');
+      scheduleActivityNotifications();
+      scheduleWorkoutNotifications();
+    }else{
+      showToast('Denied','Enable in browser settings','warn');
+    }
+  });
+
+  /* ═══ SCHEDULE / DASHBOARD ═══ */
+  function getCurrent(){
+    const now=new Date(),cur=now.getHours()*60+now.getMinutes();
+    for(let i=0;i<SCHEDULE.length;i++){
+      const[ts,p]=SCHEDULE[i].time.split(' ');const[h,m]=ts.split(':').map(Number);
+      let hr=h;if(p==='PM'&&h!==12)hr+=12;if(p==='AM'&&h===12)hr=0;
+      const st=hr*60+m;let en=st+90;
+      if(i<SCHEDULE.length-1){
+        const[ts2,p2]=SCHEDULE[i+1].time.split(' ');const[h2,m2]=ts2.split(':').map(Number);
+        let hr2=h2;if(p2==='PM'&&h2!==12)hr2+=12;if(p2==='AM'&&h2===12)hr2=0;
+        en=hr2*60+m2;
+      }
+      if(cur>=st&&cur<en)return SCHEDULE[i].id;
+    }
+    return null;
+  }
+
+  function renderSchedule(){
+    const tl=document.getElementById('timeline');if(!tl)return;
+    const cur=getCurrent();let done=0;
+    tl.innerHTML=SCHEDULE.map(a=>{
+      const d=!!S().completedActivities[a.id],isC=a.id===cur&&!d;
+      if(d)done++;
+      let bc='tb-p',bt='Pending';
+      if(d){bc='tb-d';bt='Done';}else if(isC){bc='tb-a';bt='Now';}
+      return `<div class="tl-row ${d?'done':''} ${isC?'now':''}">
+        <div class="tl-time">${a.time}</div><div class="tl-dot"></div>
+        <div class="tl-ico">${a.icon}</div>
+        <div class="tl-info"><div class="tl-name">${a.name}</div><div class="tl-desc">${a.desc}</div></div>
+        <span class="tl-badge ${bc}">${bt}</span>
+        <button class="chk ${d?'on':''}" onclick="toggleAct('${a.id}')">${d?'✓':''}</button>
+      </div>`;
+    }).join('');
+    const pct=Math.round((done/SCHEDULE.length)*100);
+    document.getElementById('sPct').textContent=pct;
+    document.getElementById('sDone').textContent=`${done}/${SCHEDULE.length} tasks`;
+    document.getElementById('tlBadge').textContent=`${done} done`;
+    updateCals();
+  }
+
+  window.toggleAct=function(id){
+    S().completedActivities[id]=!S().completedActivities[id];
+    if(S().completedActivities[id]){
+      const a=SCHEDULE.find(x=>x.id===id);
+      showToast(`${a.icon} ${a.name} Done!`,'Great job!');
+    }
+    window.saveState();renderSchedule();
+  };
+
+  function updateCals(){
+    const tot=S().morningSteps+S().eveningSteps;
+    let c=Math.round(tot*0.04);
+    if(S().completedActivities['mwalk'])c+=40;
+    if(S().completedActivities['ewalk'])c+=40;
+    if(S().completedActivities['workout'])c+=200;
+    const ce=document.getElementById('sCals'),se=document.getElementById('sTotalSteps');
+    if(ce)ce.textContent=c;if(se)se.textContent=(S().morningSteps+S().eveningSteps).toLocaleString();
+  }
+
+  /* ═══ DIET ═══ */
+  let actDay=new Date().getDay()===0?6:new Date().getDay()-1;
+  function renderDiet(){
+    document.getElementById('dayTabs').innerHTML=DAYS.map((d,i)=>
+      `<div class="dtab ${i===actDay?'on':''}" onclick="setDay(${i})">${d.slice(0,3)}</div>`
+    ).join('');
+    renderMeals();
+  }
+  window.setDay=function(i){actDay=i;renderDiet();};
+  function renderMeals(){
+    const day=DAYS[actDay],plan=DIET[day];
+    const mk=k=>`${day}_${k}`;
+    const card=(m,data)=>{
+      const dn=!!S().completedMeals[mk(m.key)];
+      return `<div class="meal-card ${dn?'ate':''}">
+        <div class="mc-hd"><div class="mc-type"><span class="mc-ico">${m.ico}</span><span class="mc-nm">${m.name}</span></div><div class="mc-t">${m.time}</div></div>
+        <div class="mc-items">${data.items.map(x=>`<div class="mc-item">${x}</div>`).join('')}</div>
+        <div class="mc-kcal">🔥 ~${data.cal} kcal</div>
+        <button class="eat-btn ${dn?'done':''}" onclick="toggleMeal('${day}','${m.key}')">${dn?'✓ Eaten':'+ Mark as Eaten'}</button>
+      </div>`;
+    };
+    const mains=[{key:'breakfast',ico:'🥣',name:'Breakfast',time:'7:30 AM'},{key:'lunch',ico:'🍱',name:'Lunch',time:'1:00 PM'},{key:'dinner',ico:'🍛',name:'Dinner',time:'8:00 PM'}];
+    const snacks=[{key:'midSnack',ico:'🍎',name:'Mid-Morning',time:'10:30 AM'},{key:'eveningSnack',ico:'🥜',name:'Eve Snack',time:'4:00 PM'}];
+    document.getElementById('mealGrid').innerHTML=mains.map(m=>card(m,plan[m.key])).join('');
+    document.getElementById('snackRow').innerHTML=snacks.map(m=>card(m,plan[m.key])).join('');
+  }
+  window.toggleMeal=function(day,key){
+    const k=`${day}_${key}`;
+    S().completedMeals[k]=!S().completedMeals[k];
+    if(S().completedMeals[k])showToast('🥗 Meal Logged!','Good nutrition!');
+    window.saveState();renderMeals();
+  };
+
+  /* ═══ WORKOUT ═══ */
+  function renderWorkout(){
+    document.getElementById('wkTabs').innerHTML=WORKOUTS.map((w,i)=>
+      `<div class="wtab ${i===S().currentWeek?'on':''}" onclick="setWeek(${i})">${w.week}</div>`
+    ).join('');
+    const wp=WORKOUTS[S().currentWeek];
+    document.getElementById('wkInfo').innerHTML=`
+      <div class="quote"><div class="q-ico">📋</div>
+      <div><div class="q-txt" style="font-size:13px;">${wp.desc}</div>
+      <div class="q-by">Workout starts at ${wp.time} — notifications scheduled for each exercise</div></div></div>`;
+    document.getElementById('exGrid').innerHTML=wp.exs.map(ex=>{
+      const done=!!S().completedExercises[ex.id];
+      const tv=S().timers[ex.id]!==undefined?S().timers[ex.id]:ex.dur;
+      const run=!!S().timerIntervals[ex.id];
+      const urgent=tv<=10&&tv>0&&run;
+      return `<div class="ex-card ${done?'done':''}">
+        <div class="ec-hd"><div class="ec-ico">${ex.icon}</div><div><div class="ec-nm">${ex.name}</div><div class="ec-sets">${ex.sets}</div></div></div>
+        <div class="ec-tip">💡 ${ex.tip}</div>
+        <div class="timer-disp ${urgent?'urgent':''}" id="tmr-${ex.id}">${fmtT(tv)}</div>
+        <div class="trow">
+          <button class="tb ${run?'pause':'go'}" onclick="togTmr('${ex.id}',${ex.dur})">${run?'⏸ Pause':'▶ Start'}</button>
+          <button class="tb rst" onclick="rstTmr('${ex.id}',${ex.dur})">↺</button>
+          <button class="tb mk" onclick="doneEx('${ex.id}')" ${done?'disabled':''}>${done?'✓':'Done'}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  window.setWeek=function(i){
+    S().currentWeek=i;
+    // Reschedule workout notifs for new week
+    scheduleWorkoutNotifications();
+    window.saveState();
+    renderWorkout();
+    renderWorkoutNotifPanel();
+  };
+  function fmtT(s){return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;}
+  window.togTmr=function(id,def){
+    if(S().timerIntervals[id]){clearInterval(S().timerIntervals[id]);delete S().timerIntervals[id];}
+    else{
+      if(!S().timers[id]||S().timers[id]<=0)S().timers[id]=def;
+      S().timerIntervals[id]=setInterval(()=>{
+        S().timers[id]--;
+        const el=document.getElementById('tmr-'+id);
+        if(el){
+          el.textContent=fmtT(S().timers[id]);
+          el.className='timer-disp'+(S().timers[id]<=10&&S().timers[id]>0?' urgent':'');
+        }
+        if(S().timers[id]<=0){
+          clearInterval(S().timerIntervals[id]);delete S().timerIntervals[id];
+          showToast('⏱ Time\'s Up!','Rest then start next set!','info');
+          playChime(660);renderWorkout();
+        }
+      },1000);
+    }
+    renderWorkout();
+  };
+  window.rstTmr=function(id,def){
+    if(S().timerIntervals[id]){clearInterval(S().timerIntervals[id]);delete S().timerIntervals[id];}
+    S().timers[id]=def;
+    const el=document.getElementById('tmr-'+id);if(el)el.textContent=fmtT(def);
+    renderWorkout();
+  };
+  window.doneEx=function(id){
+    S().completedExercises[id]=true;
+    if(S().timerIntervals[id]){clearInterval(S().timerIntervals[id]);delete S().timerIntervals[id];}
+    const nm=WORKOUTS[S().currentWeek].exs.find(e=>e.id===id)?.name;
+    showToast(`💪 ${nm} Done!`,'Rest 60s then next exercise');
+    window.saveState();renderWorkout();renderWorkoutNotifPanel();
+    const all=WORKOUTS[S().currentWeek].exs.every(e=>S().completedExercises[e.id]);
+    if(all){
+      setTimeout(()=>showToast('🏆 Workout Complete!','Full routine done! Amazing 🔥','success',6000),600);
+      if(!S().completedActivities['workout'])toggleAct('workout');
+    }
+  };
+
+  /* ═══ PROGRESS ═══ */
+  function renderProgress(){
+    const done=Object.values(S().completedActivities).filter(Boolean).length;
+    const pct=Math.round((done/SCHEDULE.length)*100);
+    const tot=S().morningSteps+S().eveningSteps;
+    document.getElementById('pPct').textContent=pct+'%';
+    document.getElementById('pSteps').textContent=tot.toLocaleString();
+    let c=Math.round(tot*0.04);if(S().completedActivities['workout'])c+=200;
+    document.getElementById('pCals').textContent=c+' kcal';
+    const idx=new Date().getDay()===0?6:new Date().getDay()-1;
+    S().weeklyData[idx]=pct;
+    const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    document.getElementById('chartBars').innerHTML=S().weeklyData.map((v,i)=>`
+      <div class="bar-col">
+        <div class="bar-pctlbl">${v}%</div>
+        <div class="bar-f ${i===idx?'today':''}" style="height:${Math.max(v,3)}%"></div>
+      </div>`).join('');
+    document.getElementById('rings').innerHTML=S().weeklyData.map((v,i)=>`
+      <div class="ring-col">
+        <div class="ring-c" style="--p:${v}%"><span class="ring-pct">${v}%</span></div>
+        <div class="ring-dl">${days[i]}</div>
+      </div>`).join('');
+  }
+
+  /* ═══ SETTINGS ═══ */
+  window.togSet=function(el,key){
+    el.classList.toggle('on');S()[key]=el.classList.contains('on');
+    window.saveState();
+    // Re-schedule if notification settings changed
+    if(key==='notifications')scheduleActivityNotifications();
+    if(key==='wkNotifications')scheduleWorkoutNotifications();
+  };
+  window.resetDay=function(){
+    if(confirm('Reset all today\'s progress?')){
+      S().completedActivities={};S().completedMeals={};
+      S().morningSteps=0;S().eveningSteps=0;
+      pedReset();
+      window.saveState();renderSchedule();updateStepUI();
+      showToast('🔄 Reset','Fresh start! 💪');
+    }
+  };
+  window.saveSettings=function(){
+    window.saveState();
+    if(window.saveSettingsFirebase)window.saveSettingsFirebase();
+    showToast('💾 Saved','Settings synced to Firebase ✓');
+  };
+
+  /* ═══ INIT ═══ */
+  window.initApp=function(){
+    window._appReady=false;
+    applyTheme();
+    updateDate();setInterval(updateDate,60000);
+    document.getElementById('qTxt').textContent=QUOTES[new Date().getDay()%QUOTES.length];
+    document.getElementById('sStreak').textContent=S().streak||1;
+    // Restore goals from state
+    if(S().mGoal)document.getElementById('mGoalSel').value=S().mGoal;
+    if(S().eGoal)document.getElementById('eGoalSel').value=S().eGoal;
+    if(S().totGoal)document.getElementById('totGoalSel').value=S().totGoal;
+    document.getElementById('mGoalTxt').textContent=(S().mGoal||8000).toLocaleString();
+    document.getElementById('eGoalTxt').textContent=(S().eGoal||7000).toLocaleString();
+    document.getElementById('pedGoalTxt').textContent=(S().totGoal||15000).toLocaleString();
+    renderSchedule();
+    renderDiet();
+    renderWorkout();
+    renderWorkoutNotifPanel();
+    updateStepUI();
+    // Restore pedometer total from saved state
+    if(S().totalSteps>0){PED.steps=S().totalSteps;updatePedUI();}
+    setInterval(renderSchedule,60000);
+    if(Notification.permission==='granted'){
+      scheduleActivityNotifications();
+      scheduleWorkoutNotifications();
+    }
+    // Settings toggles
+    if(!S().notifications)document.getElementById('togNotif').classList.remove('on');
+    if(!S().wkNotifications)document.getElementById('togWkNotif').classList.remove('on');
+    if(!S().sound)document.getElementById('togSound').classList.remove('on');
+    if(S().summary)document.getElementById('togSum').classList.add('on');
+    window._appReady=true;
+  };
+
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
